@@ -102,8 +102,15 @@ await mkdir(pub,{recursive:true});
 await rm(join(pub,'assets'),{recursive:true,force:true});
 await cp(join(root,'assets'),join(pub,'assets'),{recursive:true,filter:src=>!relative(join(root,'assets'),src).split(/[\\/]/).some(s=>s==='js'||s==='css')});
 await writeFile(join(pub,'.nojekyll'),'');
-await cp(join(root,'CNAME'),join(pub,'CNAME'));
-await writeFile(join(pub,'robots.txt'),'User-agent: *\nAllow: /\nSitemap: https://docs.smdz-studios.com/sitemap.xml\n');
+const beta = process.env.DOCS_PRODUCTION !== 'true';
+if (beta) {
+  await rm(join(pub,'CNAME'),{force:true});
+  await writeFile(join(pub,'_headers'),'/*\n  X-Robots-Tag: noindex, nofollow\n');
+} else {
+  await cp(join(root,'CNAME'),join(pub,'CNAME'));
+  await rm(join(pub,'_headers'),{force:true});
+}
+await writeFile(join(pub,'robots.txt'),beta ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nAllow: /\nSitemap: https://docs.smdz-studios.com/sitemap.xml\n');
 await writeFile(join(pub,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+pages.filter(p=>!p.path.startsWith('docs/errors/')&&!p.path.includes('/archived/')).map(p=>'<url><loc>https://docs.smdz-studios.com'+p.url+'</loc></url>').join('')+'</urlset>');
 await writeFile(join(generated,'pages.json'),JSON.stringify(pages));
 await writeFile(join(generated,'navigation.json'),JSON.stringify(navigation));
