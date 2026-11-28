@@ -1,0 +1,37 @@
+name: Fumadocs preview
+on:
+  pull_request:
+    paths:
+      - 'site/**'
+      - 'docs/**'
+      - 'resources/**'
+      - 'assets/**'
+      - '.github/workflows/fumadocs-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Check export
+        run: |
+          test -f out/index.html
+          test -f out/resources/fivem/core/smdz-bridge/index.html
+          test -f out/resources/redm/overview/index.html
+          test -f out/search-index.json
+          test -f out/.nojekyll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fumadocs-static-preview
+          path: site/out
+          include-hidden-files: true
